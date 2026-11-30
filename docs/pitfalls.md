@@ -119,3 +119,17 @@ when several files can fail the same way, name the one that failed.
 OK button; a real Enter clicks that button on key down (closing the message) and then plays again on key up, while a
 `KeyboardEvent` sent with `dispatchEvent` closed the message only. Record with real key presses (Playwright's
 `page.keyboard`) when the page has focusable buttons or links, so focus and default actions are part of the recording.
+
+**A canvas that never takes focus cannot be played with a keyboard.** Mines' board was a `<canvas>` with no
+`tabindex` and no `keydown` listener, so a keyboard user could pick a difficulty and then do nothing. Give the board
+`tabindex="0"`, draw a focus cursor only while the board has focus, and send the same `{ type: "click", button, x, y }`
+action the mouse sends (arrows move the cursor, Enter or Space reveals, F flags or chords), so the game logic stays
+unchanged. Announce the cursor tile through the existing `#live` region from `render()`, so the timer's own renders
+cannot clobber it, and only when the text changes. Rebuild `docs/play/` with `node scripts/bundle.mjs` so the
+published page gets the fix.
+
+**An unflagged tile still counts as a flag for chords.** Mines' `countsAsFlagForChord` reads `flags[x][y] > -1`,
+which is true for an explicitly unflagged tile (`0`), not only a flagged one (`1`). Flagging then unflagging a tile
+next to a revealed number makes a later chord overcount and reveal hidden neighbours, including mines. Do not probe
+tiles with right clicks in a test: walk the keyboard cursor and read the `#live` announcement instead
+(`test/mines-keyboard.test.mjs`).
