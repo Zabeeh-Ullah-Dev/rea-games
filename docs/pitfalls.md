@@ -125,3 +125,8 @@ OK button; a real Enter clicks that button on key down (closing the message) and
 to hold the saved score, as the Blocks, Dino and Bird pages do, shadows that global in the module, so the
 assignment throws in strict mode and the box never updates. When a page already uses an element id as a bare
 name, keep a persisted value in a differently named variable (`storedBest` here), or look the element up by id.
+
+**A failed best-score write must stay retryable, and a stale tab must not overwrite a higher score.** The
+2048 page used to advance its cached best before writing it, so a failed `setItem` was never retried, and it
+wrote its own best without looking at what another tab had saved. Re-read the persisted value before writing,
+write only `max(persisted, best)`, and advance the cache only after the write succeeds.
