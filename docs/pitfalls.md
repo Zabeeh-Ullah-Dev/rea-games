@@ -119,3 +119,10 @@ when several files can fail the same way, name the one that failed.
 OK button; a real Enter clicks that button on key down (closing the message) and then plays again on key up, while a
 `KeyboardEvent` sent with `dispatchEvent` closed the message only. Record with real key presses (Playwright's
 `page.keyboard`) when the page has focusable buttons or links, so focus and default actions are part of the recording.
+
+**A play page can swallow the browser's own shortcuts.** Blocks and Bricks called `preventDefault` on every mapped
+keydown without checking `ctrlKey`, `metaKey` or `altKey`, so Alt+Left moved the piece instead of going back and
+Ctrl+D was blocked on Bricks, where `a` and `d` move the paddle. A keydown with any of those modifiers belongs to the
+browser: return before `preventDefault` and before the game sees it. A keyup with a modifier must still release the
+key, or a paddle keeps moving on its own (Paddles already does this, issue #202). `test/blocks-page.test.mjs` and
+`test/bricks-page.test.mjs` cover it (issue #227).
