@@ -126,3 +126,28 @@ Ctrl+D was blocked on Bricks, where `a` and `d` move the paddle. A keydown with 
 browser: return before `preventDefault` and before the game sees it. A keyup with a modifier must still release the
 key, or a paddle keeps moving on its own (Paddles already does this, issue #202). `test/blocks-page.test.mjs` and
 `test/bricks-page.test.mjs` cover it (issue #227).
+
+**A `let best` in the 2048 page would have hidden the best-score box.** The page writes the score with bare
+`best.textContent = s.best`, relying on the browser's implicit global for `<b id="best">`. Declaring `let best`
+to hold the saved score, as the Blocks, Dino and Bird pages do, shadows that global in the module, so the
+assignment throws in strict mode and the box never updates. When a page already uses an element id as a bare
+name, keep a persisted value in a differently named variable (`storedBest` here), or look the element up by id.
+
+**A failed best-score write must stay retryable, and a stale tab must not overwrite a higher score.** The
+2048 page used to advance its cached best before writing it, so a failed `setItem` was never retried, and it
+wrote its own best without looking at what another tab had saved. Re-read the persisted value before writing,
+write only `max(persisted, best)`, and advance the cache only after the write succeeds.
+
+**A canvas that never takes focus cannot be played with a keyboard.** Mines' board was a `<canvas>` with no
+`tabindex` and no `keydown` listener, so a keyboard user could pick a difficulty and then do nothing. Give the board
+`tabindex="0"`, draw a focus cursor only while the board has focus, and send the same `{ type: "click", button, x, y }`
+action the mouse sends (arrows move the cursor, Enter or Space reveals, F flags or chords), so the game logic stays
+unchanged. Announce the cursor tile through the existing `#live` region from `render()`, so the timer's own renders
+cannot clobber it, and only when the text changes. Rebuild `docs/play/` with `node scripts/bundle.mjs` so the
+published page gets the fix.
+
+**An unflagged tile still counts as a flag for chords.** Mines' `countsAsFlagForChord` reads `flags[x][y] > -1`,
+which is true for an explicitly unflagged tile (`0`), not only a flagged one (`1`). Flagging then unflagging a tile
+next to a revealed number makes a later chord overcount and reveal hidden neighbours, including mines. Do not probe
+tiles with right clicks in a test: walk the keyboard cursor and read the `#live` announcement instead
+(`test/mines-keyboard.test.mjs`).
