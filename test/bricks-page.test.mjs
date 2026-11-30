@@ -126,4 +126,25 @@ for (const [name, read] of Object.entries(pages)) {
     page.send("keyup", "a");
     assert.equal(page.game.paddle.dl, 0);
   });
+
+  test(`${name}: a modified Space or Enter on a focused button does not start the game (CodeRabbit on #239)`, () => {
+    const page = openPage(read());
+    const button = { tagName: "BUTTON" };
+    // Ctrl+Space on a focused level button: the keydown must still record
+    // button ownership, so the keyup is swallowed instead of reaching keyUp
+    assert.equal(page.send("keydown", " ", { ctrlKey: true, target: button }), false, "Ctrl+Space keydown on a button is not blocked");
+    assert.equal(page.send("keyup", " ", { ctrlKey: true, target: button }), false);
+    page.tick();
+    assert.equal(page.game.state, "menu", "releasing Ctrl+Space on a level button did not start the game");
+    // same for Cmd+Enter on a focused button
+    assert.equal(page.send("keydown", "Enter", { metaKey: true, target: button }), false);
+    assert.equal(page.send("keyup", "Enter", { metaKey: true, target: button }), false);
+    page.tick();
+    assert.equal(page.game.state, "menu", "releasing Cmd+Enter on a level button did not start the game");
+    // and a plain Space on a focused button still belongs to the button, not the game
+    assert.equal(page.send("keydown", " ", { target: button }), false);
+    assert.equal(page.send("keyup", " ", { target: button }), false);
+    page.tick();
+    assert.equal(page.game.state, "menu", "releasing Space on a level button did not start the game");
+  });
 }
