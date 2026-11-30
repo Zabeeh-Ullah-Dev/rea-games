@@ -161,8 +161,8 @@ import { Bricks, KEY, COLS } from "./bricks.mjs";
   const buttonKeys = new Set();
   document.addEventListener("keydown", (e) => {
     const k = CODES[e.key];
-    if (k === undefined || shortcut(e)) return;
     if ((e.target.tagName === "BUTTON" && e.key === " ") || ((e.target.tagName === "BUTTON" || e.target.tagName === "A") && e.key === "Enter")) { buttonKeys.add(e.key); return; }
+    if (k === undefined || shortcut(e)) return;
     e.preventDefault();
     if (!e.repeat) game.keyDown(k);
   });
